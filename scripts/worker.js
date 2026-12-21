@@ -77,3 +77,22 @@ self.addEventListener('fetch', (event) => {
     })(),
   );
 });
+
+// Explicit opt-in for browsers that keep a waiting worker around. Do not
+// replace the shell under a second tab that might be editing a session.
+self.addEventListener('message', (event) => {
+  if (event.data !== 'cairn:activate' || !event.ports[0] || !event.source?.url?.startsWith(scope))
+    return;
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ includeUncontrolled: true, type: 'window' });
+      const other = windows.some((win) => win.id !== event.source.id && win.url.startsWith(scope));
+      if (other) {
+        event.ports[0].postMessage('Close other Cairn tabs first, then try again.');
+        return;
+      }
+      event.ports[0].postMessage('activating');
+      await self.skipWaiting();
+    })(),
+  );
+});

@@ -32,7 +32,7 @@ Choose a new challenge if the task or unit changes. Definitions stay fixed acros
 
 ## Local ownership and backups
 
-**Your browser profile is the only working copy.** Clearing site data, losing a device, using a private window or storage eviction can erase it. A change of browser, origin, hosting path or profile can look like a fresh installation. Use regular independent backups even if the browser grants persistent storage.
+**Your browser profile is the only working copy.** Clearing site data, losing a device, using a private window or storage eviction can erase it. A change of browser, origin, hosting path or profile can look like a fresh installation. Keep regular independent backups even if the browser grants persistent storage.
 
 ### Export and transfer between devices
 
@@ -98,7 +98,7 @@ The manual workflow is [pages.yml](.github/workflows/pages.yml). It runs the non
 
 Visit online first and check **Settings → Offline access** for readiness before disconnecting. In Chrome or Edge, use the browser's install icon or menu. On Android, use **Install app** or **Add to Home screen**. Installation is optional. Reopen from the same browser profile and URL. Logging, editing, comparison, export and restoration stay local.
 
-Updates stage a complete, digest-verified shell in a new scoped cache. Close all Cairn tabs and app windows to activate a waiting update. A failed installation leaves the previous release available. Reconnect and open again to retry. If a first deployment fails, there is no earlier offline shell. Service worker availability depends on HTTPS or localhost and browser policy.
+Updates stage a complete, digest-verified shell in a new scoped cache. Close all Cairn tabs and app windows to let the browser activate a waiting update. If it remains staged, save your changes and close other tabs. Use **Settings → Apply update and reload** in the remaining tab. The worker checks for other open Cairn windows first. A failed installation leaves the previous release available. Reconnect and open again to retry. If a first deployment fails, there is no earlier offline shell. Service worker availability depends on HTTPS or localhost and browser policy.
 
 ## Limits and credits
 

@@ -74,6 +74,7 @@ function useClock() {
 }
 function useOffline() {
   const [status, update] = useState('Preparing this device for offline use…');
+  const [canActivate, offer] = useState(false);
   useEffect(() => {
     if (!('serviceWorker' in navigator)) {
       update('Offline installation unavailable. Use HTTPS or localhost.');
@@ -83,15 +84,23 @@ function useOffline() {
     const waiting = 'An update is ready. Close all Cairn tabs and reopen to use it.';
     const sw = navigator.serviceWorker;
     if (sw.controller) update(ready);
-    sw.addEventListener('controllerchange', () => update(ready));
+    sw.addEventListener('controllerchange', () => {
+      offer(false);
+      update(ready);
+    });
     sw.register('./sw.js', { scope: './', updateViaCache: 'none' })
       .then((reg) => {
         function watch() {
-          if (reg.waiting && sw.controller) update(waiting);
-          else if (reg.active && sw.controller) update(ready);
+          if (reg.waiting && sw.controller) {
+            offer(true);
+            update(waiting);
+          } else if (reg.active && sw.controller) update(ready);
           const pending = reg.installing;
           pending?.addEventListener('statechange', () => {
-            if (pending.state === 'installed' && sw.controller) update(waiting);
+            if (pending.state === 'installed' && sw.controller) {
+              offer(true);
+              update(waiting);
+            }
             if (pending.state === 'redundant')
               update(
                 sw.controller
@@ -110,7 +119,7 @@ function useOffline() {
         if (!sw.controller) update('Offline installation failed. Reopen online to retry.');
       });
   }, []);
-  return status;
+  return { status, canActivate };
 }
 
 function Cairn({ db, initial }: { db: IDBDatabase; initial: Snapshot }) {

@@ -73,6 +73,47 @@ export function Settings() {
   const [name, setName] = useState(book.name);
   const [goal, setGoal] = useState(book.goal ? String(book.goal) : '');
   const [persisted, status] = useState('');
+  const [updating, setUpdating] = useState(false);
+  async function activate() {
+    if (name !== book.name || Number(goal) !== book.goal) {
+      setError('Save or discard your settings changes before reloading.');
+      return;
+    }
+    setError('');
+    setUpdating(true);
+    const service = navigator.serviceWorker;
+    const channel = new MessageChannel();
+    const reload = () => location.reload();
+    function cleanup() {
+      channel.port1.close();
+      service.removeEventListener('controllerchange', reload);
+      clearTimeout(timeout);
+      setUpdating(false);
+    }
+    const timeout = setTimeout(() => {
+      cleanup();
+      setError('Could not activate the update. Close all tabs and reopen Cairn.');
+    }, 12000);
+    try {
+      const reg = await service.ready;
+      if (!reg.waiting) {
+        cleanup();
+        setError('No waiting update. Close all tabs and reopen Cairn.');
+        return;
+      }
+      service.addEventListener('controllerchange', reload, { once: true });
+      channel.port1.onmessage = ({ data }) => {
+        if (data !== 'activating') {
+          cleanup();
+          setError(String(data));
+        }
+      };
+      reg.waiting.postMessage('cairn:activate', [channel.port2]);
+    } catch (error) {
+      cleanup();
+      setError(message(error));
+    }
+  }
   async function persist() {
     try {
       const granted = await navigator.storage.persist();
@@ -162,7 +203,12 @@ export function Settings() {
           <h3>
             <ShieldCheck size={19} /> Offline access
           </h3>
-          <p>{offline}</p>
+          <p>{offline.status}</p>
+          {offline.canActivate && (
+            <button className="btn secondary" disabled={updating || busy} onClick={activate}>
+              {updating ? 'Activating…' : 'Apply update and reload'}
+            </button>
+          )}
           {navigator.storage && 'persist' in navigator.storage && (
             <button className="text-btn" onClick={persist}>
               Request persistent storage

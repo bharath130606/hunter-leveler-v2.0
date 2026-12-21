@@ -102,7 +102,7 @@ export type Controller = {
   previous: boolean;
   rescue: boolean;
   review: (key: 'previous' | 'rescue') => void;
-  offline: string;
+  offline: { status: string; canActivate: boolean };
 };
 export const Context = createContext<Controller | null>(null);
 export const useApp = () => useContext(Context)!;

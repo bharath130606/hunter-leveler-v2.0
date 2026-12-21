@@ -179,10 +179,31 @@ test('persistent profile, offline cold launch and edit, failed release and safe 
     await page.reload();
     expect(await stored(page)).toBe(during);
     await expect(page.locator('html')).not.toHaveAttribute('data-build');
+    // Stage without interrupting either tab. Explicit activation refuses to
+    // replace a shell while the second tab might have unsaved work.
+    const peer = await context.newPage();
+    monitor(peer, errors);
+    await peer.goto(origin);
+    await ready(peer);
     files = variant(production, 'next');
     expect(await upgrade(page)).toBe('installed');
     await expect(page.locator('html')).not.toHaveAttribute('data-build');
     expect(await cacheNames(page)).toHaveLength(2);
+    await click(page, 'Settings');
+    await click(page, 'Apply update and reload');
+    await expect(page.getByRole('alert')).toContainText('Close other Cairn tabs');
+    await expect(peer.locator('html')).not.toHaveAttribute('data-build');
+    await peer.close();
+    // Chromium may also restore older tabs in a persistent profile.
+    // Close every other tab in this isolated test profile before applying.
+    for (const other of context.pages()) if (other !== page) await other.close();
+    expect(context.pages()).toHaveLength(1);
+    await click(page, 'Apply update and reload');
+    await expect(page.locator('html')).toHaveAttribute('data-build', 'next');
+    await ready(page);
+    expect(
+      await page.evaluate(async () => (await navigator.serviceWorker.ready).waiting),
+    ).toBeNull();
     await page.close();
     page = await context.newPage();
     monitor(page, errors);
@@ -208,6 +229,56 @@ test('persistent profile, offline cold launch and edit, failed release and safe 
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-build', 'next');
     await expect(page.locator('.level-header')).toContainText('45m total');
+    // Also verify normal activation on closing the last client, with no
+    // explicit reload command. Observe the worker from outside the page.
+    await context.setOffline(false);
+    await page.evaluate(async () => {
+      await (await navigator.serviceWorker.ready).update();
+    });
+    const created = context.waitForEvent('serviceworker', { timeout: 12000 });
+    files = variant(production, 'automatic');
+    expect(await upgrade(page)).toBe('installed');
+    const pending = await created;
+    await expect(page.locator('html')).toHaveAttribute('data-build', 'next');
+    await expect
+      .poll(() =>
+        pending.evaluate(
+          () =>
+            (globalThis as unknown as { registration: ServiceWorkerRegistration }).registration
+              .waiting?.state,
+        ),
+      )
+      .toBe('installed');
+    for (const tab of context.pages()) await tab.close();
+    expect(context.pages()).toHaveLength(0);
+    await expect
+      .poll(
+        () =>
+          pending.evaluate(() => {
+            const { registration } = globalThis as unknown as {
+              registration: ServiceWorkerRegistration;
+            };
+            return [registration.waiting === null, registration.active?.state];
+          }),
+        { timeout: 15000 },
+      )
+      .toEqual([true, 'activated']);
+    page = await context.newPage();
+    monitor(page, errors);
+    await page.goto(origin);
+    await ready(page);
+    await expect(page.locator('html')).toHaveAttribute('data-build', 'automatic');
+    expect(await stored(page)).toBe(during);
+    expect(await cacheNames(page)).toHaveLength(1);
+    // Reopen the fully updated profile with no server and no live tabs.
+    disconnected = true;
+    await context.close();
+    const restarted = await start(true);
+    page = restarted.page;
+    context = restarted.context;
+    await launch(page);
+    await expect(page.locator('html')).toHaveAttribute('data-build', 'automatic');
+    expect(await stored(page)).toBe(during);
     expect(errors).toEqual([]);
   } finally {
     await context.close();
