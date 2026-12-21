@@ -11,7 +11,8 @@ import { Context } from './ui.tsx';
 import type { Controller, Page, Panel, Notice } from './ui.tsx';
 import { indexBook } from './progress.ts';
 import { localDay } from './dates.ts';
-import { load, commit, copy, openVault, message, namespace, Stale } from './vault.ts';
+import { serialize } from './model.ts';
+import { load, commit, copy, openVault, message, namespace, Stale, download } from './vault.ts';
 import type { Snapshot } from './vault.ts';
 import './style.css';
 
@@ -185,10 +186,15 @@ function Cairn({ db, initial }: { db: IDBDatabase; initial: Snapshot }) {
   }, [panel, show, stale, page, index, skillId]);
   useEffect(() => {
     if (!('BroadcastChannel' in window)) return;
-    const bus = new BroadcastChannel(namespace);
-    channel.current = bus;
-    bus.onmessage = () => conflict(true);
-    return () => bus.close();
+    try {
+      const bus = new BroadcastChannel(namespace);
+      channel.current = bus;
+      bus.onmessage = () => conflict(true);
+      return () => bus.close();
+    } catch {
+      // A browser can disable the optional channel. The database checks still run.
+      channel.current = null;
+    }
   }, []);
   const save: Controller['save'] = async (candidate, feedback, mode = 'save', reward) => {
     if (lock.current) return;
@@ -240,7 +246,17 @@ function Cairn({ db, initial }: { db: IDBDatabase; initial: Snapshot }) {
     save,
     busy,
     setError,
-    notice,
+    async exportJournal() {
+      setError('');
+      try {
+        const saved = await load(db);
+        if (saved.revision !== state.revision || saved.raw !== state.raw) throw new Stale();
+        download(serialize(book), 'cairn-' + today + '.json');
+      } catch (error) {
+        if (error instanceof Stale) conflict(true);
+        setError('Backup could not be exported. ' + message(error));
+      }
+    },
     previous: state.previous,
     rescue: state.rescue,
     review,

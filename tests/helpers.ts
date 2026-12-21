@@ -68,13 +68,11 @@ export async function first(p: Page, mins = 30) {
   await click(p, 'Done');
 }
 export async function file(p: Page, data: Book | string) {
-  await p
-    .locator('input[type=file]')
-    .setInputFiles({
-      name: 'cairn.json',
-      mimeType: 'application/json',
-      buffer: Buffer.from(typeof data === 'string' ? data : JSON.stringify(data)),
-    });
+  await p.locator('input[type=file]').setInputFiles({
+    name: 'cairn.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(typeof data === 'string' ? data : JSON.stringify(data)),
+  });
 }
 export async function restore(p: Page, data: Book | string) {
   await click(p, 'Settings');

@@ -98,7 +98,7 @@ export type Controller = {
   go: (page: Page, id?: string) => void;
   save: (book: Book, notice: Notice, mode?: WriteMode, reward?: Panel) => Promise<void>;
   setError: (s: string) => void;
-  notice: (n: Notice) => void;
+  exportJournal: () => Promise<void>;
   previous: boolean;
   rescue: boolean;
   review: (key: 'previous' | 'rescue') => void;

@@ -49,7 +49,7 @@ function Calendar({ end, start }: { end: string; start: string }) {
         className="map"
         ref={map}
         role="group"
-        aria-label="Practice days. Use arrow keys to move by day or week."
+        aria-label="Practice days. Use arrow keys to move by day or week. Press Enter to open the journal."
         style={{ gridTemplateColumns: '16px repeat(' + weeks + ',1fr)' }}
       >
         {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => (
@@ -76,10 +76,10 @@ function Calendar({ end, start }: { end: string; start: string }) {
             }}
             title={dateLabel(c.date) + ' · ' + duration(c.mins)}
             aria-label={dateLabel(c.date) + ' · ' + duration(c.mins)}
-            disabled={c.date > end || c.date < start || c.date > today}
+            disabled={c.date > end || c.date < start || (c.date > today && !c.mins)}
             data-strength={c.strength}
             aria-pressed={selected === c.date}
-            onClick={() => setSelected(c.date)}
+            onClick={() => (c.date === selected ? go('Journal', c.date) : setSelected(c.date))}
           />
         ))}
       </div>
@@ -106,7 +106,8 @@ export function Journey() {
         : range === 'This year'
           ? today.slice(0, 4) + '-01-01'
           : (index.list[0]?.date ?? today);
-  const to = range === 'Custom' ? customEnd : today;
+  const last = index.list.at(-1)?.date ?? today;
+  const to = range === 'Custom' ? customEnd : range === 'All time' && last > today ? last : today;
   const part = useMemo(() => chapter(index, from, to), [index, from, to]);
   const challenges = useMemo(
     () =>

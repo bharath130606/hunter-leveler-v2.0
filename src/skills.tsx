@@ -266,7 +266,22 @@ export function Replay({ ch }: { ch: Challenge }) {
     const value = first ? start : end;
     return (
       <section className="attempt">
-        {attempts.length > 1 ? (
+        {attempts.length > 100 ? (
+          <label>
+            {first ? 'From' : 'To'} · #{value + 1} · {dateLabel(e.date)}
+            <input
+              type="range"
+              min={first ? 0 : start + 1}
+              max={first ? end - 1 : attempts.length - 1}
+              value={value}
+              aria-valuetext={dateLabel(e.date) + ' · attempt ' + (value + 1)}
+              onChange={(ev) => {
+                (first ? setStart : setEnd)(Number(ev.target.value));
+                setCount(4);
+              }}
+            />
+          </label>
+        ) : attempts.length > 1 ? (
           <label>
             {first ? 'From' : 'To'}
             <select

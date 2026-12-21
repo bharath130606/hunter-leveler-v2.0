@@ -273,3 +273,21 @@ test('30 years of high-volume history remain navigable with bounded list renderi
     },
   );
 });
+test('a stale settings tab warns before exporting an obsolete transfer file', async ({
+  page: p,
+  context,
+}) => {
+  await launch(p);
+  const other = await context.newPage();
+  await launch(other);
+  await click(other, 'Settings');
+  let downloads = 0;
+  other.on('download', () => downloads++);
+  await first(p);
+  await click(other, 'Export backup');
+  await expect(dialog(other).getByRole('alert')).toContainText('Backup could not be exported');
+  expect(downloads).toBe(0);
+  await click(other, 'Close');
+  await click(other, 'Reload');
+  await expect(other.locator('.skill-title')).toHaveText('Programming');
+});

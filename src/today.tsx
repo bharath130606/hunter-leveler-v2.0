@@ -108,7 +108,7 @@ function Week() {
             aria-description={dateLabel(date, 'full') + ', ' + duration(minutes)}
             title={dateLabel(date) + ', ' + duration(minutes)}
             onClick={() => go('Journal', date)}
-            disabled={date > today}
+            disabled={date > today && !minutes}
           >
             <span>{'MTWTFSS'[i]}</span>
             <b>{minutes ? <Check strokeWidth={2.4} size={17} /> : Number(date.slice(-2))}</b>

@@ -257,3 +257,22 @@ test('arrow keys and touch-sized calendar cells support moving to a past day', a
   await p.keyboard.press('Enter');
   await expect(field(p, 'From')).toHaveValue('2026-03-13');
 });
+
+test('large challenge histories keep comparison controls bounded and selectable', async ({
+  page: p,
+}) => {
+  await launch(p);
+  const data = sample(1800);
+  const attempts = data.entries.filter((e) => e.skillId === 's1');
+  for (const [i, e] of attempts.entries()) {
+    e.challengeId = 'c1';
+    e.result = 1000 - i;
+  }
+  await restore(p, data);
+  await nav(p, 'Journey');
+  await p.locator('.challenge-link').click();
+  await expect(dialog(p).getByRole('slider')).toHaveCount(2);
+  await expect(p.locator('.difference')).toContainText('-' + (attempts.length - 1) + ' minutes');
+  await dialog(p).getByRole('slider').first().press('ArrowRight');
+  await expect(p.locator('.difference')).toContainText('-' + (attempts.length - 2) + ' minutes');
+});

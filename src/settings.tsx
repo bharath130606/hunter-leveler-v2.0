@@ -9,7 +9,7 @@ import {
   HardDrive,
   MountainSnow,
 } from 'lucide-react';
-import { changeEntry, limit, readBackup, serialize, upsertSkill } from './model.ts';
+import { changeEntry, limit, readBackup, upsertSkill } from './model.ts';
 import type { Book } from './model.ts';
 import { commit, copy, download, message } from './vault.ts';
 import type { Snapshot } from './vault.ts';
@@ -33,9 +33,9 @@ function ImportFile({
     try {
       if (file.size > limit.bytes) throw new Error('Backup must be 64 MiB or smaller.');
       const text = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
-      preview(readBackup(text, addDays(localDay(), 2)));
+      if (ref.current) preview(readBackup(text, addDays(localDay(), 2)));
     } catch (error) {
-      report(message(error));
+      if (ref.current) report(message(error));
     } finally {
       check(false);
     }
@@ -68,7 +68,8 @@ function ImportFile({
 }
 
 export function Settings() {
-  const { book, show, save, previous, rescue, review, today, setError, offline, busy } = useApp();
+  const { book, show, save, previous, rescue, review, exportJournal, setError, offline, busy } =
+    useApp();
   const [name, setName] = useState(book.name);
   const [goal, setGoal] = useState(book.goal ? String(book.goal) : '');
   const [persisted, status] = useState('');
@@ -135,10 +136,7 @@ export function Settings() {
             other device.
           </p>
           <div className="backup-btns">
-            <button
-              className="btn secondary"
-              onClick={() => download(serialize(book), 'cairn-' + today + '.json')}
-            >
+            <button className="btn secondary" onClick={exportJournal}>
               <Download size={17} />
               Export backup
             </button>
